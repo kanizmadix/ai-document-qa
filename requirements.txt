@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+anthropic
+pymupdf
+sentence-transformers
+faiss-cpu
+python-multipart
+numpy
