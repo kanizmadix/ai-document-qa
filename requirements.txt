@@ -6,3 +6,13 @@ sentence-transformers
 faiss-cpu
 python-multipart
 numpy
+pydantic
+pydantic-settings
+python-docx
+beautifulsoup4
+lxml
+reportlab
+httpx
+pytest
+pytest-asyncio
+ruff
