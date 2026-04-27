@@ -1,0 +1,21 @@
+[project]
+name = "document-qa"
+version = "2.0.0"
+description = "Enterprise RAG Document Q&A service powered by Claude."
+requires-python = ">=3.11"
+authors = [{ name = "Document QA Team" }]
+readme = "README.md"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["indexes", "*.db"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501", "B008"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+asyncio_mode = "auto"
