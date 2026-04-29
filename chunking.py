@@ -15,7 +15,6 @@ import re
 from typing import Iterable
 
 from config import settings
-from vectorstore import ChunkMeta
 
 
 PageBlock = tuple[str, str]
@@ -152,7 +151,11 @@ def _page_from_label(label: str) -> int | None:
 
 def build_chunk_metas(
     chunks: Iterable[LabeledChunk], doc_id: str, start_index: int = 0
-) -> list[ChunkMeta]:
+):
+    """Construct ChunkMeta objects. Imported lazily so this module can be
+    used (e.g. in lightweight test envs) without faiss installed."""
+    from vectorstore import ChunkMeta  # local import — depends on faiss
+
     metas: list[ChunkMeta] = []
     for i, (text, label) in enumerate(chunks):
         metas.append(
