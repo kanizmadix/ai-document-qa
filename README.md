@@ -1,64 +1,112 @@
-# AI Document Q&A — RAG System
+# AI Document Q&A — Enterprise RAG
 
-Upload any PDF → ask questions in plain English → get answers grounded **only** in the document content. Powered by **FAISS + sentence-transformers + Claude claude-sonnet-4-6**.
+Upload PDFs / DOCX / TXT / MD / HTML → ask questions in natural language →
+get answers grounded **only** in your documents, with citations, summaries,
+outlines, comparisons, and exportable chat history. Powered by **FAISS +
+sentence-transformers + Claude `claude-sonnet-4-6`** (with prompt caching).
 
-## Features
-- PDF text extraction via PyMuPDF
-- Chunking with 500-char windows and 50-char overlap
-- Local embeddings via sentence-transformers (no OpenAI needed)
-- FAISS L2 similarity search — top-3 chunk retrieval per query
-- Claude answers strictly from retrieved context (no hallucination)
-- Prompt caching on system prompt
-- Session-based: upload once, ask many times
+## What's New (v2)
 
-## Project Structure
+- Multi-format upload: pdf, docx, txt, md, html
+- Multi-document sessions with cross-doc retrieval and citations
+- Persistent SQLite store for documents, sessions, chat history
+- On-disk FAISS persistence (`/indexes/<doc_id>/`)
+- Citations with page / section provenance
+- Document tools: short / detailed / executive **summaries**, **outlines**,
+  **key terms**, side-by-side **comparisons**
+- Conversation memory window per session (used as follow-up context)
+- Optional cross-encoder reranker (graceful fallback)
+- Export chat to Markdown / PDF / JSON
+- Rate limiter, structured JSON logging, custom exception handlers
+- Dockerfile + docker-compose + GitHub Actions CI + Makefile + pyproject
+
+## Project Layout
+
 ```
 ai-document-qa/
-├── main.py          # FastAPI — /upload, /ask, /session/{id}, /health
-├── rag.py           # PDF extract → chunk → build_index → retrieve
-├── embeddings.py    # sentence-transformers wrapper
-├── vectorstore.py   # FAISS IndexFlatL2 wrapper
-├── requirements.txt
-└── templates/
-    └── index.html   # Dark chat UI with upload dropzone
+├── main.py            # FastAPI app — all endpoints
+├── config.py          # pydantic-settings
+├── logger.py          # JSON logger
+├── models.py          # Pydantic schemas
+├── rag.py             # legacy single-doc pipeline
+├── chunking.py        # semantic + sentence-aware chunkers
+├── loaders.py         # multi-format loaders
+├── embeddings.py      # sentence-transformers wrapper
+├── vectorstore.py     # FAISS + persistence + metadata
+├── storage.py         # SQLite (documents, sessions, chat)
+├── citations.py       # citation builder / formatter
+├── memory.py          # per-session conversation window
+├── llm.py             # Anthropic client w/ prompt caching
+├── summarizer.py      # map-reduce summarizer (3 styles)
+├── outliner.py        # structured outline generator
+├── comparator.py      # two-document comparison
+├── key_terms.py       # glossary extraction
+├── multi_doc.py       # cross-document Q&A
+├── reranker.py        # optional cross-encoder rerank
+├── exporter.py        # markdown / pdf / json export
+├── exceptions.py      # domain exceptions + handlers
+├── rate_limiter.py    # in-memory rate limit middleware
+├── templates/index.html
+├── tests/             # pytest suite
+├── Dockerfile         # multi-stage, model pre-warmed
+├── docker-compose.yml
+├── pyproject.toml
+├── Makefile
+├── .env.example
+└── .github/workflows/ci.yml
 ```
 
-## Setup & Run
+## Setup
+
 ```bash
-pip install -r requirements.txt
-# First run downloads sentence-transformers model (~90 MB)
-export ANTHROPIC_API_KEY=sk-ant-...
-uvicorn main:app --reload --port 8000
-# Open http://localhost:8000
+make install
+cp .env.example .env
+# edit .env, at minimum set ANTHROPIC_API_KEY
+make dev
+# open http://localhost:8000
 ```
 
-## API
-| Method | Endpoint | Body | Returns |
-|--------|----------|------|---------|
-| GET | `/` | — | HTML UI |
-| POST | `/upload` | `multipart/form-data` (file) | `{session_id, filename, total_chunks}` |
-| POST | `/ask` | `{session_id, question}` | `{answer, session_id}` |
-| DELETE | `/session/{id}` | — | `{message}` |
-| GET | `/health` | — | `{status, active_sessions}` |
+Or with Docker:
 
-## RAG Pipeline
+```bash
+make compose-up
 ```
-PDF bytes
-  → PyMuPDF extract text
-  → chunk_text (500 chars, 50 overlap)
-  → sentence-transformers embed
-  → FAISS IndexFlatL2.add()
-  
-Query
-  → embed_query
-  → FAISS.search top-3
-  → build context string
-  → Claude claude-sonnet-4-6 answer (context-only)
+
+## API (selected)
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/upload` | Single-file upload (legacy, multi-format) |
+| POST | `/upload-multi` | Several files into one session |
+| POST | `/ask` | Legacy Q&A (single session) |
+| POST | `/ask-with-citations` | Cited answers (legacy or multi-doc) |
+| POST | `/ask-multi` | Cross-doc Q&A in a session |
+| POST | `/sessions` | Create named session |
+| GET / DELETE | `/sessions[/id]` | Manage sessions |
+| GET / DELETE | `/documents[/id]` | Manage documents |
+| POST | `/summarize/{doc_id}?style=short\|detailed\|executive` | Summarize |
+| POST | `/outline/{doc_id}` | Structured outline |
+| POST | `/key-terms/{doc_id}` | Glossary |
+| POST | `/compare` | `{doc_a_id, doc_b_id}` comparison |
+| GET / DELETE | `/chat-history/{sid}` | Chat history |
+| POST | `/export/{sid}/{markdown\|json\|pdf}` | Export |
+| GET | `/health` | Liveness + metrics |
+
+## Tests
+
+```bash
+make test
 ```
+
+The test suite covers loaders, chunkers, citations, and the SQLite layer.
 
 ## Tech Stack
-- **Backend:** FastAPI + Python 3.11+
-- **Embeddings:** sentence-transformers (all-MiniLM-L6-v2)
-- **Vector Search:** FAISS (faiss-cpu)
-- **PDF Parsing:** PyMuPDF (fitz)
-- **AI:** Anthropic Claude claude-sonnet-4-6
+
+- **API:** FastAPI + Python 3.11+
+- **Vector search:** FAISS (`faiss-cpu`) with on-disk persistence
+- **Embeddings:** sentence-transformers (`all-MiniLM-L6-v2`)
+- **Reranker (optional):** cross-encoder `ms-marco-MiniLM-L-6-v2`
+- **Storage:** SQLite (stdlib `sqlite3`)
+- **LLM:** Anthropic Claude `claude-sonnet-4-6` with `cache_control: ephemeral`
+- **Format support:** PyMuPDF, python-docx, BeautifulSoup, lxml
+- **Export:** reportlab (PDF), markdown, JSON
