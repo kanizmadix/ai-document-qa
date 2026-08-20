@@ -110,3 +110,9 @@ The test suite covers loaders, chunkers, citations, and the SQLite layer.
 - **LLM:** Anthropic Claude `claude-sonnet-4-6` with `cache_control: ephemeral`
 - **Format support:** PyMuPDF, python-docx, BeautifulSoup, lxml
 - **Export:** reportlab (PDF), markdown, JSON
+
+## Live Project Guide
+
+Explore the ingestion and RAG pipeline, citations, document tools, API surface and verified local setup steps at **https://kanizmadix.github.io/ai-document-qa/**.
+
+The hosted page is a static project overview. To upload and query documents, clone this repository and run the FastAPI application with your own `ANTHROPIC_API_KEY`; no private key or uploaded document is embedded in the hosted page.
