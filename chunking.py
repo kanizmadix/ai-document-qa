@@ -25,14 +25,23 @@ LabeledChunk = tuple[str, str]  # (text, label)
 # Basic
 # ---------------------------------------------------------------------------
 
+def _chunk_options(chunk_size: int | None, overlap: int | None) -> tuple[int, int]:
+    size = settings.CHUNK_SIZE if chunk_size is None else chunk_size
+    if size <= 0:
+        raise ValueError("chunk_size must be positive")
+    step_overlap = min(settings.CHUNK_OVERLAP, size - 1) if overlap is None else overlap
+    if not 0 <= step_overlap < size:
+        raise ValueError("overlap must be nonnegative and smaller than chunk_size")
+    return size, step_overlap
+
+
 def chunk_text(
     text: str,
     chunk_size: int | None = None,
     overlap: int | None = None,
 ) -> list[str]:
     """Fixed-size overlapping chunks."""
-    chunk_size = chunk_size or settings.CHUNK_SIZE
-    overlap = overlap or settings.CHUNK_OVERLAP
+    chunk_size, overlap = _chunk_options(chunk_size, overlap)
     text = text.strip()
     if not text:
         return []
@@ -67,8 +76,7 @@ def sentence_aware_chunks(
     overlap: int | None = None,
 ) -> list[str]:
     """Pack sentences greedily until chunk_size is reached."""
-    chunk_size = chunk_size or settings.CHUNK_SIZE
-    overlap = overlap or settings.CHUNK_OVERLAP
+    chunk_size, overlap = _chunk_options(chunk_size, overlap)
     sentences = _split_sentences(text)
     if not sentences:
         return []
@@ -77,18 +85,24 @@ def sentence_aware_chunks(
     buf: list[str] = []
     buf_len = 0
     for sent in sentences:
-        if buf_len + len(sent) + 1 > chunk_size and buf:
+        if len(sent) > chunk_size:
+            if buf:
+                chunks.append(" ".join(buf))
+                buf, buf_len = [], 0
+            chunks.extend(chunk_text(sent, chunk_size, overlap))
+            continue
+        if buf_len + len(sent) > chunk_size and buf:
             chunks.append(" ".join(buf).strip())
             # Sentence-level overlap: keep tail sentences worth ~overlap chars.
             tail: list[str] = []
             tail_len = 0
             for s in reversed(buf):
-                if tail_len + len(s) > overlap:
+                if tail_len + len(s) > min(overlap, chunk_size - len(sent) - 1):
                     break
                 tail.insert(0, s)
-                tail_len += len(s)
+                tail_len += len(s) + 1
             buf = tail
-            buf_len = sum(len(s) for s in buf)
+            buf_len = tail_len
         buf.append(sent)
         buf_len += len(sent) + 1
     if buf:
@@ -113,8 +127,7 @@ def semantic_chunks(
     paragraphs, then merge into ~chunk_size pieces while preserving the
     block's label.
     """
-    chunk_size = chunk_size or settings.CHUNK_SIZE
-    overlap = overlap or settings.CHUNK_OVERLAP
+    chunk_size, overlap = _chunk_options(chunk_size, overlap)
     out: list[LabeledChunk] = []
     for text, label in blocks:
         paragraphs = [p.strip() for p in _PARA_SPLIT.split(text) if p.strip()]
@@ -130,7 +143,7 @@ def semantic_chunks(
                 for piece in sentence_aware_chunks(para, chunk_size, overlap):
                     out.append((piece, label))
                 continue
-            if buf_len + len(para) + 1 > chunk_size and buf:
+            if buf_len + len(para) > chunk_size and buf:
                 out.append((" ".join(buf), label))
                 buf, buf_len = [], 0
             buf.append(para)
