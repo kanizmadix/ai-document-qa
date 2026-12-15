@@ -10,6 +10,7 @@ Handles:
 """
 
 import fitz  # PyMuPDF
+from chunking import chunk_text as split_chunks
 from embeddings import embed_texts, embed_query
 from vectorstore import VectorStore
 
@@ -52,22 +53,7 @@ def chunk_text(text: str, chunk_size: int = CHUNK_SIZE, overlap: int = CHUNK_OVE
     Returns:
         List of text chunks. Empty list if text is empty.
     """
-    text = text.strip()
-    if not text:
-        return []
-
-    chunks = []
-    start = 0
-    while start < len(text):
-        end = start + chunk_size
-        chunk = text[start:end].strip()
-        if chunk:
-            chunks.append(chunk)
-        if end >= len(text):
-            break
-        start = end - overlap  # step forward, keeping overlap
-
-    return chunks
+    return split_chunks(text, chunk_size, overlap)
 
 
 # ---------------------------------------------------------------------------
