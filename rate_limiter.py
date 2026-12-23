@@ -9,8 +9,8 @@ from __future__ import annotations
 
 import time
 from collections import defaultdict, deque
+from collections.abc import Awaitable, Callable
 from threading import Lock
-from typing import Awaitable, Callable
 
 from fastapi import Request
 from fastapi.responses import JSONResponse

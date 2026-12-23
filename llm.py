@@ -9,7 +9,6 @@ and error handling are uniform.
 from __future__ import annotations
 
 from functools import lru_cache
-from typing import Optional
 
 import anthropic
 
@@ -27,7 +26,7 @@ def call_claude(
     system_prompt: str,
     user_message: str,
     max_tokens: int = 1024,
-    model: Optional[str] = None,
+    model: str | None = None,
 ) -> str:
     """Call Claude with prompt caching on the system prompt."""
     client = get_client()

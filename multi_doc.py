@@ -17,7 +17,6 @@ from models import AskWithCitations
 from storage import get_document
 from vectorstore import ChunkMeta, VectorStore
 
-
 SYSTEM_MULTI = (
     "You answer strictly from the provided multi-document context. "
     "When making a claim, reference sources using their numeric tag like "

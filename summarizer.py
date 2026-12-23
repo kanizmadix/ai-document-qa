@@ -9,12 +9,11 @@ Uses a map-reduce strategy for long docs:
 
 from __future__ import annotations
 
-from typing import Iterable
+from collections.abc import Iterable
 
 from llm import call_claude
 from models import SummaryResult
 from vectorstore import ChunkMeta
-
 
 SYSTEM_SHORT = (
     "You are a precise summarization assistant. Produce a single concise "

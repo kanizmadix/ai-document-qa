@@ -7,7 +7,7 @@ and format final answer text with inline source markers like [1], [2].
 
 from __future__ import annotations
 
-from typing import Iterable
+from collections.abc import Iterable
 
 from models import Citation
 from storage import get_document

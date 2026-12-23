@@ -12,8 +12,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
-from dataclasses import dataclass, asdict
-from typing import Optional
+from dataclasses import asdict, dataclass
 
 import faiss
 import numpy as np
@@ -24,8 +23,8 @@ class ChunkMeta:
     text: str
     doc_id: str
     chunk_index: int
-    page_number: Optional[int] = None
-    section_label: Optional[str] = None
+    page_number: int | None = None
+    section_label: str | None = None
 
 
 class VectorStore:
@@ -90,7 +89,7 @@ class VectorStore:
         k = min(top_k, self.index.ntotal)
         distances, indices = self.index.search(query_embedding, k)
         out: list[tuple[str, float, ChunkMeta]] = []
-        for dist, idx in zip(distances[0], indices[0]):
+        for dist, idx in zip(distances[0], indices[0], strict=True):
             if idx == -1 or idx >= len(self.chunks):
                 continue
             # Convert L2 distance to a [0,1]-ish similarity score.
@@ -121,12 +120,12 @@ class VectorStore:
             json.dump(meta_payload, f, ensure_ascii=False)
 
     @classmethod
-    def load(cls, path: str) -> "VectorStore":
+    def load(cls, path: str) -> VectorStore:
         meta_file = os.path.join(path, "meta.json")
         index_file = os.path.join(path, "index.faiss")
         if not (os.path.isfile(meta_file) and os.path.isfile(index_file)):
             raise FileNotFoundError(f"No persisted store at {path}")
-        with open(meta_file, "r", encoding="utf-8") as f:
+        with open(meta_file, encoding="utf-8") as f:
             payload = json.load(f)
         store = cls(embedding_dim=int(payload.get("embedding_dim", 384)))
         store.index = faiss.read_index(index_file)

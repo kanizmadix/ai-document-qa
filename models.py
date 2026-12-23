@@ -5,10 +5,8 @@ Pydantic models shared across the API and service layer.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Optional
 
 from pydantic import BaseModel, Field
-
 
 # ---------------------------------------------------------------------------
 # Documents & chunks
@@ -20,19 +18,19 @@ class DocumentRecord(BaseModel):
     uploaded_at: datetime
     total_chunks: int
     file_size: int
-    content_type: Optional[str] = None
+    content_type: str | None = None
 
 
 class SourceLocation(BaseModel):
     """Where in a document a chunk originated."""
-    page_number: Optional[int] = None
-    section_label: Optional[str] = None
+    page_number: int | None = None
+    section_label: str | None = None
 
 
 class DocumentChunk(BaseModel):
     text: str
-    page_number: Optional[int] = None
-    section_label: Optional[str] = None
+    page_number: int | None = None
+    section_label: str | None = None
     doc_id: str
     chunk_index: int
 
@@ -43,8 +41,8 @@ class DocumentChunk(BaseModel):
 
 class Citation(BaseModel):
     excerpt: str
-    page_number: Optional[int] = None
-    section_label: Optional[str] = None
+    page_number: int | None = None
+    section_label: str | None = None
     doc_id: str
     doc_filename: str
     similarity: float
@@ -52,12 +50,12 @@ class Citation(BaseModel):
 
 
 class ChatTurn(BaseModel):
-    id: Optional[int] = None
+    id: int | None = None
     session_id: str
     question: str
     answer: str
     citations: list[Citation] = Field(default_factory=list)
-    created_at: Optional[datetime] = None
+    created_at: datetime | None = None
 
 
 class AskWithCitations(BaseModel):
@@ -84,8 +82,8 @@ class SummaryResult(BaseModel):
 
 class OutlineSection(BaseModel):
     title: str
-    page_number: Optional[int] = None
-    subsections: list["OutlineSection"] = Field(default_factory=list)
+    page_number: int | None = None
+    subsections: list[OutlineSection] = Field(default_factory=list)
 
 
 class OutlineResult(BaseModel):
@@ -106,7 +104,7 @@ class ComparisonResult(BaseModel):
 class KeyTerm(BaseModel):
     term: str
     definition: str
-    page_hint: Optional[int] = None
+    page_hint: int | None = None
 
 
 class KeyTermsResult(BaseModel):

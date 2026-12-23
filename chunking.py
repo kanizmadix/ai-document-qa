@@ -12,10 +12,9 @@ All chunkers preserve the (text, label) provenance produced by loaders.
 from __future__ import annotations
 
 import re
-from typing import Iterable
+from collections.abc import Iterable
 
 from config import settings
-
 
 PageBlock = tuple[str, str]
 LabeledChunk = tuple[str, str]  # (text, label)
