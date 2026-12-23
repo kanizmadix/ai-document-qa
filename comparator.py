@@ -11,7 +11,6 @@ from llm import call_claude
 from models import ComparisonResult
 from vectorstore import ChunkMeta
 
-
 SYSTEM_COMPARE = (
     "You are a document comparison analyst. You will receive Document A and "
     "Document B. Compare them and respond with STRICT JSON of shape:\n"

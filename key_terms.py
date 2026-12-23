@@ -12,7 +12,6 @@ from llm import call_claude
 from models import KeyTerm, KeyTermsResult
 from vectorstore import ChunkMeta
 
-
 SYSTEM_KEY_TERMS = (
     "You are a glossary builder. Read the document and extract 8-15 key "
     "terms that are central to understanding it. For each term, write a "

@@ -52,3 +52,24 @@ def test_format_answer_appends_sources():
 
 def test_format_answer_with_no_citations_unchanged():
     assert format_answer_with_citations("hi", []) == "hi"
+
+
+def test_prompt_preserves_late_instructions_and_citation_order(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    import multi_doc
+
+    late = "Check the daily outlook. " * 12 + "Run workflow"
+    hits = [
+        (late, 0.91, ChunkMeta(late, "a", 4, page_number=3)),
+        ("Other job", 0.8, ChunkMeta("Other job", "b", 1)),
+    ]
+    monkeypatch.setattr(multi_doc, "_gather_hits", lambda *_: hits)
+    monkeypatch.setattr(multi_doc, "get_document", lambda k: SimpleNamespace(filename=k + ".md"))
+    model = Mock(return_value="Run workflow [1]")
+    monkeypatch.setattr(multi_doc, "call_claude", model)
+    result = multi_doc.ask_across_docs("probe", "How?", {"a": None, "b": None}, use_memory=False)
+    assert f"[1] (a.md p.3)\n{late}\n\n[2] (b.md)\nOther job" in model.call_args.args[1]
+    assert "Run workflow" not in result.citations[0].excerpt
+    assert [c.chunk_index for c in result.citations] == [4, 1]

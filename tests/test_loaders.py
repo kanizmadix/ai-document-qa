@@ -1,8 +1,9 @@
 """Tests for the loaders module (txt, md, html paths only — no big deps)."""
 
-from loaders import load_document, supported_extensions
-from exceptions import UnsupportedFormat
 import pytest
+
+from exceptions import UnsupportedFormat
+from loaders import load_document, supported_extensions
 
 
 def test_supported_extensions_includes_core():

@@ -11,7 +11,6 @@ from __future__ import annotations
 import os
 import time
 import uuid
-from typing import Optional
 
 import anthropic
 from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
@@ -19,8 +18,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, Response
 from pydantic import BaseModel
 
+import storage
 from chunking import build_chunk_metas, semantic_chunks
-from citations import build_citations
+from citations import build_citations, evidence_context
 from comparator import compare_documents
 from config import settings
 from embeddings import embed_query, embed_texts
@@ -55,7 +55,6 @@ from multi_doc import ask_across_docs
 from outliner import generate_outline
 from rag import retrieve  # legacy retrieval helper
 from rate_limiter import RateLimitMiddleware
-import storage
 from summarizer import summarize
 from vectorstore import VectorStore
 
@@ -142,7 +141,7 @@ def _load_store(doc_id: str) -> VectorStore:
 
 
 def _ingest_bytes(
-    filename: str, data: bytes, doc_id: Optional[str] = None
+    filename: str, data: bytes, doc_id: str | None = None
 ) -> tuple[str, VectorStore, int]:
     """Common ingestion path: load, chunk, embed, persist, register."""
     if len(data) > settings.MAX_UPLOAD_BYTES:
@@ -175,7 +174,7 @@ def _ingest_bytes(
 @app.get("/", response_class=HTMLResponse)
 async def root():
     html_path = os.path.join(os.path.dirname(__file__), "templates", "index.html")
-    with open(html_path, "r", encoding="utf-8") as f:
+    with open(html_path, encoding="utf-8") as f:
         return HTMLResponse(content=f.read())
 
 
@@ -188,7 +187,7 @@ class UploadResponse(BaseModel):
     filename: str
     total_chunks: int
     message: str
-    doc_id: Optional[str] = None
+    doc_id: str | None = None
 
 
 class AskRequest(BaseModel):
@@ -204,7 +203,7 @@ class AskResponse(BaseModel):
 @app.post("/upload", response_model=UploadResponse)
 async def upload_document(
     file: UploadFile = File(...),
-    session_id: Optional[str] = Form(default=None),
+    session_id: str | None = Form(default=None),
 ):
     """
     Accept a document (pdf/docx/txt/md/html) and build an index for it.
@@ -220,17 +219,17 @@ async def upload_document(
 
     try:
         doc_id, store, n_chunks = _ingest_bytes(file.filename, data)
-    except UnsupportedFormat:
+    except UnsupportedFormat as exc:
         raise HTTPException(
             status_code=400,
             detail="Unsupported file type. Supported: pdf, docx, txt, md, html.",
-        )
+        ) from exc
     except AppError:
         raise
     except HTTPException:
         raise
     except Exception as exc:  # noqa: BLE001
-        raise HTTPException(status_code=500, detail=f"Failed to process file: {exc}")
+        raise HTTPException(status_code=500, detail=f"Failed to process file: {exc}") from exc
 
     sid = session_id or str(uuid.uuid4())
     sessions[sid] = {"store": store, "filename": file.filename, "doc_id": doc_id}
@@ -277,7 +276,7 @@ async def ask_question(body: AskRequest):
             messages=[{"role": "user", "content": user_message}],
         )
     except anthropic.APIError as exc:
-        raise HTTPException(status_code=502, detail=f"Claude API error: {exc}")
+        raise HTTPException(status_code=502, detail=f"Claude API error: {exc}") from exc
     answer = next(
         (b.text for b in response.content if b.type == "text"),
         "No answer generated.",
@@ -329,8 +328,8 @@ async def delete_session_endpoint(session_id: str):
 @app.post("/upload-multi")
 async def upload_multi(
     files: list[UploadFile] = File(...),
-    session_id: Optional[str] = Form(default=None),
-    session_name: Optional[str] = Form(default=None),
+    session_id: str | None = Form(default=None),
+    session_name: str | None = Form(default=None),
 ):
     """Upload several documents into one named session."""
     sid = session_id
@@ -373,14 +372,10 @@ async def ask_with_citations(body: AskCitedBody):
         q_emb = embed_query(question)
         hits = store.search_with_scores(q_emb, top_k=settings.TOP_K)
         citations = build_citations(hits)
-        ctx_parts = [
-            f"[{i+1}] {c.doc_filename}{(' p.' + str(c.page_number)) if c.page_number else ''}\n{c.excerpt}"
-            for i, c in enumerate(citations)
-        ]
         history = render_for_prompt(get_recent_turns(body.session_id, n=5))
         user_message = (
             f"{history}Context from document:\n\n"
-            + "\n\n".join(ctx_parts)
+            + evidence_context(hits, citations)
             + f"\n\nQuestion: {question}"
         )
         response = client.messages.create(
@@ -517,7 +512,7 @@ async def export_session(session_id: str, fmt: str):
     try:
         data, media_type, filename = export(turns, fmt, session_name=name)  # type: ignore[arg-type]
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     return Response(
         content=data,
         media_type=media_type,

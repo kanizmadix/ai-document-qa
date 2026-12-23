@@ -3,8 +3,8 @@ Embedding logic using sentence-transformers.
 Model: all-MiniLM-L6-v2
 """
 
-from sentence_transformers import SentenceTransformer
 import numpy as np
+from sentence_transformers import SentenceTransformer
 
 # Load model once at module level to avoid repeated loading
 _model: SentenceTransformer | None = None

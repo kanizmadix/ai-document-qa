@@ -7,10 +7,7 @@ reranker is a no-op pass-through. Importable in either case.
 
 from __future__ import annotations
 
-from typing import Optional
-
 from vectorstore import ChunkMeta
-
 
 _CROSS_ENCODER = None
 _CROSS_ENCODER_LOADED = False
@@ -36,7 +33,7 @@ def is_available() -> bool:
 def rerank(
     query: str,
     hits: list[tuple[str, float, ChunkMeta]],
-    top_k: Optional[int] = None,
+    top_k: int | None = None,
 ) -> list[tuple[str, float, ChunkMeta]]:
     """
     Rerank retrieval hits by cross-encoder relevance.
@@ -58,7 +55,7 @@ def rerank(
 
     rescored = [
         (text, float(score), meta)
-        for (text, _, meta), score in zip(hits, scores)
+        for (text, _, meta), score in zip(hits, scores, strict=True)
     ]
     rescored.sort(key=lambda x: x[1], reverse=True)
     return rescored[: top_k] if top_k else rescored

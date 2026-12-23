@@ -7,7 +7,7 @@ and format final answer text with inline source markers like [1], [2].
 
 from __future__ import annotations
 
-from typing import Iterable
+from collections.abc import Iterable
 
 from models import Citation
 from storage import get_document
@@ -46,6 +46,19 @@ def build_citations(
             )
         )
     return citations
+
+
+def evidence_context(
+    hits: list[tuple[str, float, ChunkMeta]], citations: list[Citation]
+) -> str:
+    """Keep citation previews short while sending complete, numbered passages."""
+    parts = []
+    for i, ((text, _, _), citation) in enumerate(zip(hits, citations, strict=True), 1):
+        location = citation.doc_filename
+        if citation.page_number:
+            location += f" p.{citation.page_number}"
+        parts.append(f"[{i}] ({location})\n{text}")
+    return "\n\n".join(parts)
 
 
 def format_answer_with_citations(answer: str, citations: list[Citation]) -> str:

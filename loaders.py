@@ -9,10 +9,9 @@ from __future__ import annotations
 
 import io
 import os
-from typing import Iterable
+from collections.abc import Iterable
 
 from exceptions import UnsupportedFormat
-
 
 PageBlock = tuple[str, str]  # (text, page_or_section_label)
 

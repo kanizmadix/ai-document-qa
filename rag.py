@@ -10,10 +10,10 @@ Handles:
 """
 
 import fitz  # PyMuPDF
-from chunking import chunk_text as split_chunks
-from embeddings import embed_texts, embed_query
-from vectorstore import VectorStore
 
+from chunking import chunk_text as split_chunks
+from embeddings import embed_query, embed_texts
+from vectorstore import VectorStore
 
 # ---------------------------------------------------------------------------
 # Chunking

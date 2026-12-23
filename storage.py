@@ -13,11 +13,9 @@ import threading
 import uuid
 from contextlib import contextmanager
 from datetime import datetime
-from typing import Optional
 
 from config import settings
 from models import ChatTurn, Citation, DocumentRecord, MultiDocSession
-
 
 _DB_LOCK = threading.Lock()
 
@@ -101,8 +99,8 @@ def register_document(
     filename: str,
     total_chunks: int,
     file_size: int,
-    content_type: Optional[str] = None,
-    doc_id: Optional[str] = None,
+    content_type: str | None = None,
+    doc_id: str | None = None,
 ) -> DocumentRecord:
     init_db()
     rec = DocumentRecord(
@@ -149,7 +147,7 @@ def list_documents() -> list[DocumentRecord]:
     ]
 
 
-def get_document(doc_id: str) -> Optional[DocumentRecord]:
+def get_document(doc_id: str) -> DocumentRecord | None:
     init_db()
     with _conn() as c:
         row = c.execute(
@@ -179,7 +177,7 @@ def delete_document(doc_id: str) -> bool:
 # Sessions
 # ---------------------------------------------------------------------------
 
-def create_session(name: str, session_id: Optional[str] = None) -> MultiDocSession:
+def create_session(name: str, session_id: str | None = None) -> MultiDocSession:
     init_db()
     sid = session_id or str(uuid.uuid4())
     created = datetime.utcnow()
@@ -212,7 +210,7 @@ def list_sessions() -> list[MultiDocSession]:
     return out
 
 
-def get_session(session_id: str) -> Optional[MultiDocSession]:
+def get_session(session_id: str) -> MultiDocSession | None:
     init_db()
     with _conn() as c:
         row = c.execute(

@@ -11,7 +11,6 @@ from llm import call_claude
 from models import OutlineResult, OutlineSection
 from vectorstore import ChunkMeta
 
-
 SYSTEM_OUTLINE = (
     "You are a document structure analyst. Given a document, produce a JSON "
     "outline of its sections and subsections. Output STRICT JSON with this "

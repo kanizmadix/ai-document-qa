@@ -8,9 +8,7 @@ then ask Claude with the merged context. Citations span multiple docs.
 
 from __future__ import annotations
 
-from typing import Iterable
-
-from citations import build_citations, format_answer_with_citations
+from citations import build_citations, evidence_context
 from config import settings
 from embeddings import embed_query
 from llm import call_claude
@@ -18,7 +16,6 @@ from memory import get_recent_turns, render_for_prompt
 from models import AskWithCitations
 from storage import get_document
 from vectorstore import ChunkMeta, VectorStore
-
 
 SYSTEM_MULTI = (
     "You answer strictly from the provided multi-document context. "
@@ -76,14 +73,7 @@ def ask_across_docs(
 
     citations = build_citations(hits, filename_lookup=filename_lookup)
 
-    # Build context with [n] tags lined up with the citations.
-    ctx_parts: list[str] = []
-    for i, c in enumerate(citations, start=1):
-        loc = c.doc_filename
-        if c.page_number:
-            loc += f" p.{c.page_number}"
-        ctx_parts.append(f"[{i}] ({loc})\n{c.excerpt}")
-    context = "\n\n".join(ctx_parts)
+    context = evidence_context(hits, citations)
 
     history_block = ""
     if use_memory:

@@ -45,7 +45,7 @@ def export_json(turns: list[ChatTurn], session_name: str = "Session") -> bytes:
 def export_pdf(turns: list[ChatTurn], session_name: str = "Session") -> bytes:
     """Render chat history as a basic styled PDF using reportlab."""
     from reportlab.lib.pagesizes import LETTER
-    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
     from reportlab.lib.units import inch
     from reportlab.platypus import (
         Paragraph,
