@@ -9,7 +9,7 @@ Handles:
 - Retrieval of top-k relevant chunks
 """
 
-import fitz  # PyMuPDF
+import pymupdf
 
 from chunking import chunk_text as split_chunks
 from embeddings import embed_query, embed_texts
@@ -33,7 +33,7 @@ def extract_text_from_pdf(pdf_bytes: bytes) -> str:
     Returns:
         Concatenated text from all pages, pages separated by newlines.
     """
-    doc = fitz.open(stream=pdf_bytes, filetype="pdf")
+    doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
     pages_text = []
     for page in doc:
         pages_text.append(page.get_text())
