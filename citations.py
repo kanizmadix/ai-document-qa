@@ -48,6 +48,19 @@ def build_citations(
     return citations
 
 
+def evidence_context(
+    hits: list[tuple[str, float, ChunkMeta]], citations: list[Citation]
+) -> str:
+    """Keep citation previews short while sending complete, numbered passages."""
+    parts = []
+    for i, ((text, _, _), citation) in enumerate(zip(hits, citations, strict=True), 1):
+        location = citation.doc_filename
+        if citation.page_number:
+            location += f" p.{citation.page_number}"
+        parts.append(f"[{i}] ({location})\n{text}")
+    return "\n\n".join(parts)
+
+
 def format_answer_with_citations(answer: str, citations: list[Citation]) -> str:
     """Append a Sources block with numbered references to the answer."""
     if not citations:

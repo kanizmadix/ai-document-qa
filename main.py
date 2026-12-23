@@ -20,7 +20,7 @@ from fastapi.responses import HTMLResponse, Response
 from pydantic import BaseModel
 
 from chunking import build_chunk_metas, semantic_chunks
-from citations import build_citations
+from citations import build_citations, evidence_context
 from comparator import compare_documents
 from config import settings
 from embeddings import embed_query, embed_texts
@@ -373,14 +373,10 @@ async def ask_with_citations(body: AskCitedBody):
         q_emb = embed_query(question)
         hits = store.search_with_scores(q_emb, top_k=settings.TOP_K)
         citations = build_citations(hits)
-        ctx_parts = [
-            f"[{i+1}] {c.doc_filename}{(' p.' + str(c.page_number)) if c.page_number else ''}\n{c.excerpt}"
-            for i, c in enumerate(citations)
-        ]
         history = render_for_prompt(get_recent_turns(body.session_id, n=5))
         user_message = (
             f"{history}Context from document:\n\n"
-            + "\n\n".join(ctx_parts)
+            + evidence_context(hits, citations)
             + f"\n\nQuestion: {question}"
         )
         response = client.messages.create(
