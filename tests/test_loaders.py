@@ -44,3 +44,14 @@ def test_unsupported_format_raises():
 
 def test_empty_text_returns_empty():
     assert load_document("empty.txt", b"") == []
+
+
+def test_pdf_roundtrip_preserves_page_numbers():
+    import pymupdf
+
+    with pymupdf.open() as doc:
+        for label in ("alpha", "beta"):
+            doc.new_page().insert_text((72, 72), label)
+        raw = doc.tobytes()
+    blocks = load_document("note.pdf", raw)
+    assert [(s.strip(), label) for s, label in blocks] == [("alpha", "page-1"), ("beta", "page-2")]

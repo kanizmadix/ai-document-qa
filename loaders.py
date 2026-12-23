@@ -22,10 +22,10 @@ PageBlock = tuple[str, str]  # (text, page_or_section_label)
 
 def load_pdf(data: bytes) -> list[PageBlock]:
     """Load a PDF, returning one block per page."""
-    import fitz  # PyMuPDF
+    import pymupdf
 
     blocks: list[PageBlock] = []
-    doc = fitz.open(stream=data, filetype="pdf")
+    doc = pymupdf.open(stream=data, filetype="pdf")
     try:
         for i, page in enumerate(doc, start=1):
             text = page.get_text() or ""
